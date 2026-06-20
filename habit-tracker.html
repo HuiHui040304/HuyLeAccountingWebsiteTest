@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Habit Tracker 🐧</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f5f3ff;
+    color: #1e1b4b;
+    min-height: 100vh;
+    padding: 24px 16px 110px;
+  }
+
+  .app { max-width: 720px; margin: 0 auto; }
+
+  /* ── Header card ──────────────────────────────────────────────── */
+  .hero {
+    background: linear-gradient(135deg, #6d28d9 0%, #7c3aed 50%, #8b5cf6 100%);
+    border-radius: 22px;
+    padding: 26px 24px 22px;
+    color: #fff;
+    margin-bottom: 16px;
+    box-shadow: 0 8px 28px rgba(109,40,217,0.35);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 160px; height: 160px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.07);
+    pointer-events: none;
+  }
+
+  .hero::after {
+    content: '';
+    position: absolute;
+    bottom: -50px; left: 30px;
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.05);
+    pointer-events: none;
+  }
+
+  .hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+
+  .hero h1 {
+    font-size: 1.8rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  .hero .subtitle {
+    opacity: 0.8;
+    font-size: 0.88rem;
+    margin-top: 4px;
+  }
+
+  /* Progress ring */
+  .ring-wrap {
+    position: relative;
+    width: 68px;
+    height: 68px;
+    flex-shrink: 0;
+  }
+
+  .ring-wrap svg { display: block; }
+
+  .ring-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.1;
+  }
+
+  .ring-num {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #fff;
+  }
+
+  .ring-sub {
+    font-size: 0.6rem;
+    color: rgba(255,255,255,0.75);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  /* ── Cards ─────────────────────────────────────────────────────── */
+  .card {
+    background: #fff;
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: 0 2px 12px rgba(109,40,217,0.08), 0 0 1px rgba(0,0,0,0.04);
+    margin-bottom: 16px;
+  }
+
+  /* ── Add form ────────────────────────────────────────────────────── */
+  .add-form { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .add-form input, .add-form select {
+    border: 2px solid #ede9fe;
+    border-radius: 12px;
+    padding: 11px 14px;
+    font-size: 0.9rem;
+    color: #1e1b4b;
+    background: #fafafa;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  .add-form input:focus, .add-form select:focus {
+    border-color: #7c3aed;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(124,58,237,0.1);
+  }
+
+  .add-form input[type="text"] { flex: 1; min-width: 180px; }
+  .add-form select { min-width: 132px; }
+
+  .btn {
+    padding: 11px 20px;
+    border-radius: 12px;
+    border: none;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: box-shadow 0.15s, transform 0.1s;
+  }
+
+  .btn:active { transform: scale(0.96); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #7c3aed, #6d28d9);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(109,40,217,0.32);
+  }
+
+  .btn-primary:hover { box-shadow: 0 6px 18px rgba(109,40,217,0.42); }
+
+  .btn-danger {
+    background: transparent;
+    color: #ef4444;
+    border: 2px solid #fca5a5;
+    padding: 6px 10px;
+    font-size: 0.78rem;
+  }
+
+  .btn-danger:hover { background: #fef2f2; border-color: #ef4444; }
+
+  /* ── Section headers ──────────────────────────────────────────── */
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .section-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #374151;
+  }
+
+  .date-nav { display: flex; align-items: center; gap: 8px; }
+
+  .date-nav button {
+    background: #f5f3ff;
+    border: none;
+    border-radius: 8px;
+    width: 30px;
+    height: 30px;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #7c3aed;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+  }
+
+  .date-nav button:hover { background: #ede9fe; }
+
+  .date-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #4b5563;
+    min-width: 80px;
+    text-align: center;
+  }
+
+  /* ── Habit items ─────────────────────────────────────────────── */
+  .habit-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid #f5f3ff;
+    transition: opacity 0.2s;
+  }
+
+  .habit-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .habit-item:first-child { padding-top: 0; }
+
+  .check-btn {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    border-radius: 50%;
+    border: 2.5px solid #d1d5db;
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    color: transparent;
+  }
+
+  .check-btn.checked {
+    background: linear-gradient(135deg, #7c3aed, #6d28d9);
+    border-color: transparent;
+    color: #fff;
+    transform: scale(1.08);
+    box-shadow: 0 4px 14px rgba(109,40,217,0.38);
+  }
+
+  .check-btn:hover:not(.checked) {
+    border-color: #7c3aed;
+    background: #f5f3ff;
+    transform: scale(1.1);
+  }
+
+  .habit-info { flex: 1; min-width: 0; }
+
+  .habit-name {
+    font-weight: 600;
+    font-size: 0.95rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color 0.2s;
+  }
+
+  .habit-meta { font-size: 0.78rem; color: #9ca3af; margin-top: 2px; }
+
+  .streak-badge {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: linear-gradient(135deg, #fef3c7, #fde68a);
+    color: #b45309;
+    border-radius: 20px;
+    padding: 4px 11px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(180,83,9,0.15);
+  }
+
+  /* ── Weekly grid ─────────────────────────────────────────────── */
+  .week-grid { overflow-x: auto; padding-bottom: 4px; }
+
+  .week-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.82rem;
+  }
+
+  .week-table th {
+    text-align: center;
+    font-weight: 600;
+    color: #9ca3af;
+    padding: 0 4px 10px;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    min-width: 38px;
+  }
+
+  .week-table th.habit-col { text-align: left; min-width: 130px; padding-left: 0; }
+
+  .week-table td { padding: 5px 4px; text-align: center; vertical-align: middle; }
+
+  .week-table td.habit-col {
+    text-align: left;
+    padding-left: 0;
+    font-weight: 500;
+    font-size: 0.85rem;
+    color: #374151;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 130px;
+  }
+
+  .day-dot {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
+
+  .day-dot.done { background: linear-gradient(135deg,#7c3aed,#6d28d9); color:#fff; box-shadow:0 2px 6px rgba(109,40,217,0.3); }
+  .day-dot.missed { background: #f3f4f6; color: #d1d5db; }
+  .day-dot.today-done { background: linear-gradient(135deg,#7c3aed,#6d28d9); color:#fff; box-shadow:0 0 0 3px #ddd6fe,0 2px 6px rgba(109,40,217,0.3); }
+  .day-dot.today-miss { background: #f5f3ff; color: #c4b5fd; box-shadow: 0 0 0 3px #ede9fe; }
+  .day-dot.future { background: transparent; color: #e5e7eb; }
+
+  .today-col-hdr { background: #ede9fe; border-radius: 6px; padding: 2px 6px; color: #7c3aed; }
+
+  /* ── Empty state ─────────────────────────────────────────────── */
+  .empty { text-align: center; padding: 32px 16px; color: #9ca3af; }
+  .empty-icon { font-size: 2.5rem; margin-bottom: 8px; }
+  .empty p { font-size: 0.9rem; }
+
+  /* ── Responsive ──────────────────────────────────────────────── */
+  @media (max-width: 500px) {
+    .add-form { flex-direction: column; }
+    .add-form input[type="text"], .add-form select, .btn { width: 100%; }
+    .hero h1 { font-size: 1.4rem; }
+  }
+
+  /* ═══════════════════════════════════════════════════════════════
+     PENGUIN
+  ════════════════════════════════════════════════════════════════ */
+
+  #pg-wrap {
+    position: fixed;
+    bottom: 0;
+    left: -90px;          /* start off-screen left */
+    z-index: 9990;
+    pointer-events: none;
+    will-change: left, transform;
+  }
+
+  #pg-svg {
+    display: block;
+    transform-origin: 38px 91px;   /* bottom-center of viewBox */
+    animation: pg-waddle 0.44s ease-in-out infinite;
+    filter: drop-shadow(0 7px 10px rgba(0,0,0,0.22));
+  }
+
+  /* Idle bob when stopped */
+  #pg-wrap.stopped #pg-svg { animation: pg-idle 2s ease-in-out infinite; }
+
+  /* Jump when celebrating */
+  #pg-wrap.celebrate #pg-svg {
+    animation: pg-jump 0.52s cubic-bezier(0.36,0.07,0.19,0.97) forwards !important;
+  }
+
+  @keyframes pg-waddle {
+    0%   { transform: rotate(-7deg) translateY(0px); }
+    50%  { transform: rotate( 7deg) translateY(-5px); }
+    100% { transform: rotate(-7deg) translateY(0px); }
+  }
+
+  @keyframes pg-idle {
+    0%, 100% { transform: translateY(0); }
+    50%       { transform: translateY(-5px); }
+  }
+
+  @keyframes pg-jump {
+    0%   { transform: translateY(0)     scale(1,1); }
+    30%  { transform: translateY(-30px) scale(1.05,.93); }
+    60%  { transform: translateY(-18px) scale(.95,1.06); }
+    80%  { transform: translateY(-5px)  scale(1.01,.99); }
+    100% { transform: translateY(0)     scale(1,1); }
+  }
+
+  /* Foot stepping (alternating) */
+  #pg-foot-l { transform-box: fill-box; transform-origin: center; animation: pg-step 0.44s ease-in-out infinite; }
+  #pg-foot-r { transform-box: fill-box; transform-origin: center; animation: pg-step 0.44s ease-in-out infinite 0.22s; }
+
+  @keyframes pg-step {
+    0%, 100% { transform: translateY(0); }
+    50%       { transform: translateY(-4px); }
+  }
+
+  /* Stop feet when not walking */
+  #pg-wrap.stopped #pg-foot-l,
+  #pg-wrap.stopped #pg-foot-r { animation: none; }
+
+  /* Eye blink (opacity-based) */
+  .pg-lid { animation: pg-blink 6s ease-in-out infinite; }
+  .pg-lid-r { animation: pg-blink 6s ease-in-out infinite 0.07s; }
+
+  @keyframes pg-blink {
+    0%, 84%, 100% { opacity: 0; }
+    88%, 92%      { opacity: 1; }
+  }
+
+  /* ── Speech bubble ──────────────────────────────────────────── */
+  #pg-bubble {
+    position: fixed;
+    bottom: 104px;
+    z-index: 9995;
+    background: #fff;
+    border-radius: 14px;
+    padding: 8px 13px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #6d28d9;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.13);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(6px) scale(0.94);
+    transition: opacity 0.25s, transform 0.25s;
+    white-space: nowrap;
+  }
+
+  #pg-bubble.show {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  #pg-bubble::after {
+    content: '';
+    position: absolute;
+    bottom: -7px;
+    left: 18px;
+    width: 0; height: 0;
+    border-left: 7px solid transparent;
+    border-right: 7px solid transparent;
+    border-top: 7px solid #fff;
+  }
+
+  /* ── Confetti canvas ─────────────────────────────────────────── */
+  #pg-confetti {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9989;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Hero header -->
+  <div class="hero">
+    <div class="hero-top">
+      <div>
+        <h1>🐧 Habit Tracker</h1>
+        <div class="subtitle" id="today-label"></div>
+      </div>
+      <div class="ring-wrap">
+        <svg width="68" height="68" viewBox="0 0 68 68">
+          <circle cx="34" cy="34" r="26" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="7"/>
+          <circle id="progress-ring" cx="34" cy="34" r="26" fill="none" stroke="white" stroke-width="7"
+                  stroke-linecap="round" stroke-dasharray="163" stroke-dashoffset="163"
+                  transform="rotate(-90 34 34)" style="transition:stroke-dashoffset 0.6s ease;"/>
+        </svg>
+        <div class="ring-label">
+          <span class="ring-num" id="ring-num">0</span>
+          <span class="ring-sub">done</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add habit -->
+  <div class="card">
+    <div class="add-form">
+      <input type="text" id="habit-input" placeholder="New habit name…" maxlength="50">
+      <select id="freq-select">
+        <option value="daily">Daily</option>
+        <option value="weekdays">Weekdays</option>
+        <option value="weekends">Weekends</option>
+        <option value="3x">3× per week</option>
+        <option value="2x">2× per week</option>
+      </select>
+      <button class="btn btn-primary" onclick="addHabit()">+ Add</button>
+    </div>
+  </div>
+
+  <!-- Today's habits -->
+  <div class="card">
+    <div class="section-header">
+      <span class="section-title">Today's Habits</span>
+      <div class="date-nav">
+        <button onclick="shiftDay(-1)">‹</button>
+        <span class="date-label" id="day-nav-label"></span>
+        <button onclick="shiftDay(1)">›</button>
+      </div>
+    </div>
+    <div id="today-list"></div>
+  </div>
+
+  <!-- Weekly overview -->
+  <div class="card">
+    <div class="section-header">
+      <span class="section-title">This Week</span>
+    </div>
+    <div class="week-grid">
+      <table class="week-table" id="week-table"></table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PENGUIN ══════════════════════════════════════════════════ -->
+<div id="pg-wrap">
+  <svg id="pg-svg" width="76" height="92" viewBox="0 0 76 92" xmlns="http://www.w3.org/2000/svg">
+    <!-- ground shadow -->
+    <ellipse cx="38" cy="91" rx="24" ry="4.5" fill="rgba(0,0,0,0.10)"/>
+
+    <!-- body -->
+    <ellipse cx="38" cy="62" rx="26" ry="25" fill="#1e2040"/>
+
+    <!-- belly -->
+    <ellipse cx="38" cy="65" rx="16" ry="18" fill="#eef2ff"/>
+
+    <!-- left flipper -->
+    <ellipse cx="13" cy="62" rx="11" ry="5" fill="#1e2040" transform="rotate(-28 13 62)"/>
+    <!-- right flipper -->
+    <ellipse cx="63" cy="62" rx="11" ry="5" fill="#1e2040" transform="rotate(28 63 62)"/>
+
+    <!-- neck connector -->
+    <ellipse cx="38" cy="41" rx="17" ry="9" fill="#1e2040"/>
+
+    <!-- head -->
+    <circle cx="38" cy="28" r="21" fill="#1e2040"/>
+
+    <!-- white face patch -->
+    <ellipse cx="38" cy="32" rx="13" ry="14.5" fill="#eef2ff"/>
+
+    <!-- ── LEFT EYE ── -->
+    <circle cx="31" cy="25" r="6"   fill="white"/>
+    <circle cx="32.5" cy="25.5" r="3.5" fill="#1e2040"/>
+    <circle cx="33.5" cy="24"   r="1.2" fill="white"/>
+    <!-- eyelid (same colour as head → covers eye to blink) -->
+    <circle class="pg-lid" cx="31" cy="25" r="6.5" fill="#1e2040" opacity="0"/>
+
+    <!-- ── RIGHT EYE ── -->
+    <circle cx="45" cy="25" r="6"   fill="white"/>
+    <circle cx="46.5" cy="25.5" r="3.5" fill="#1e2040"/>
+    <circle cx="47.5" cy="24"   r="1.2" fill="white"/>
+    <!-- eyelid -->
+    <circle class="pg-lid-r" cx="45" cy="25" r="6.5" fill="#1e2040" opacity="0"/>
+
+    <!-- beak -->
+    <ellipse cx="38" cy="40" rx="7.5" ry="5.5" fill="#f59e0b"/>
+    <ellipse cx="38" cy="38.5" rx="5.5" ry="2.5" fill="#fbbf24" opacity="0.65"/>
+
+    <!-- feet (animated) -->
+    <ellipse id="pg-foot-l" cx="28" cy="87" rx="13" ry="4.5" fill="#f59e0b"/>
+    <ellipse id="pg-foot-r" cx="48" cy="87" rx="13" ry="4.5" fill="#f59e0b"/>
+
+    <!-- belly sheen -->
+    <ellipse cx="35" cy="60" rx="6" ry="9" fill="white" opacity="0.08"/>
+  </svg>
+</div>
+
+<!-- Speech bubble -->
+<div id="pg-bubble"></div>
+
+<!-- Confetti canvas -->
+<canvas id="pg-confetti"></canvas>
+
+<script>
+// ════════════════════════════════════════════════════════════════════
+//  STORAGE
+// ════════════════════════════════════════════════════════════════════
+function loadHabits() { try { return JSON.parse(localStorage.getItem('ht_habits')||'[]'); } catch { return []; } }
+function loadLogs()   { try { return JSON.parse(localStorage.getItem('ht_logs')||'{}'); }   catch { return {}; } }
+function saveHabits(h) { localStorage.setItem('ht_habits', JSON.stringify(h)); }
+function saveLogs(l)   { localStorage.setItem('ht_logs',   JSON.stringify(l)); }
+
+// ════════════════════════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════════════════════════
+let habits = loadHabits();
+let logs   = loadLogs();
+let viewOffset = 0;
+
+// ════════════════════════════════════════════════════════════════════
+//  DATE HELPERS
+// ════════════════════════════════════════════════════════════════════
+function ds(d) {
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function offsetDate(n) { const d=new Date(); d.setDate(d.getDate()+n); return d; }
+function weekStart()   { const d=new Date(); d.setDate(d.getDate()-d.getDay()); return d; }
+const DN = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fmtDate(d) { return `${DN[d.getDay()]}, ${MN[d.getMonth()]} ${d.getDate()}`; }
+
+// ════════════════════════════════════════════════════════════════════
+//  HABIT LOGIC
+// ════════════════════════════════════════════════════════════════════
+function isActive(h, d) {
+  const w = d.getDay();
+  if (h.freq==='daily')    return true;
+  if (h.freq==='weekdays') return w>=1 && w<=5;
+  if (h.freq==='weekends') return w===0 || w===6;
+  return true;
+}
+
+function isDone(id, date) { return !!(logs[date] && logs[date][id]); }
+
+function calcStreak(h) {
+  let s=0; const today=new Date();
+  for (let i=0; i<365; i++) {
+    const d=new Date(today); d.setDate(d.getDate()-i);
+    if (!isActive(h,d)) continue;
+    if (isDone(h.id, ds(d))) { s++; }
+    else if (i===0) continue;
+    else break;
+  }
+  return s;
+}
+
+function freqLabel(f) {
+  return {daily:'Daily',weekdays:'Weekdays',weekends:'Weekends','3x':'3× / week','2x':'2× / week'}[f]||f;
+}
+
+function uid() { return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+
+// ════════════════════════════════════════════════════════════════════
+//  ADD / DELETE
+// ════════════════════════════════════════════════════════════════════
+function addHabit() {
+  const inp = document.getElementById('habit-input');
+  const name = inp.value.trim();
+  if (!name) { inp.focus(); return; }
+  habits.push({ id: uid(), name, freq: document.getElementById('freq-select').value, created: ds(new Date()) });
+  saveHabits(habits);
+  inp.value = '';
+  inp.focus();
+  render();
+}
+
+function deleteHabit(id) {
+  if (!confirm('Delete this habit and all its history?')) return;
+  habits = habits.filter(h => h.id!==id);
+  saveHabits(habits);
+  render();
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  TOGGLE + CELEBRATE
+// ════════════════════════════════════════════════════════════════════
+function toggleLog(habitId, date, el) {
+  if (!logs[date]) logs[date] = {};
+  const wasDone = !!logs[date][habitId];
+  logs[date][habitId] = !logs[date][habitId];
+  if (!logs[date][habitId]) delete logs[date][habitId];
+  saveLogs(logs);
+  if (!wasDone && el) {
+    const r = el.getBoundingClientRect();
+    launchConfetti(r.left + r.width/2, r.top + r.height/2);
+    pgCelebrate();
+  }
+  render();
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  RENDER
+// ════════════════════════════════════════════════════════════════════
+function render() { renderHeader(); renderToday(); renderWeek(); }
+
+function renderHeader() {
+  document.getElementById('today-label').textContent = fmtDate(new Date()) + ', ' + new Date().getFullYear();
+  const vd = offsetDate(viewOffset);
+  document.getElementById('day-nav-label').textContent =
+    viewOffset===0 ? 'Today' : viewOffset===-1 ? 'Yesterday' : fmtDate(vd);
+  updateRing();
+}
+
+function updateRing() {
+  const vd = offsetDate(viewOffset);
+  const date = ds(vd);
+  const active = habits.filter(h => isActive(h,vd));
+  const done   = active.filter(h => isDone(h.id, date)).length;
+  const total  = active.length;
+  const pct    = total > 0 ? done/total : 0;
+  const circ   = 2 * Math.PI * 26;
+  const ring   = document.getElementById('progress-ring');
+  const num    = document.getElementById('ring-num');
+  if (ring) ring.style.strokeDashoffset = circ - pct * circ;
+  if (num)  num.textContent = total > 0 ? `${done}/${total}` : '—';
+}
+
+function renderToday() {
+  const list = document.getElementById('today-list');
+  const vd   = offsetDate(viewOffset);
+  const date = ds(vd);
+
+  if (!habits.length) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">🌱</div><p>Add your first habit above to get started!</p></div>`;
+    return;
+  }
+  const active = habits.filter(h => isActive(h,vd));
+  if (!active.length) {
+    list.innerHTML = `<div class="empty"><p>No habits scheduled for this day.</p></div>`;
+    return;
+  }
+
+  list.innerHTML = active.map(h => {
+    const done   = isDone(h.id, date);
+    const streak = calcStreak(h);
+    return `
+      <div class="habit-item">
+        <button class="check-btn ${done?'checked':''}"
+                onclick="toggleLog('${h.id}','${date}',this)"
+                title="${done?'Mark incomplete':'Mark complete'}">
+          ${done?'✓':''}
+        </button>
+        <div class="habit-info">
+          <div class="habit-name" style="${done?'text-decoration:line-through;color:#a78bfa':''}">${esc(h.name)}</div>
+          <div class="habit-meta">${freqLabel(h.freq)}</div>
+        </div>
+        ${streak>0?`<div class="streak-badge">🔥 ${streak}</div>`:''}
+        <button class="btn btn-danger" onclick="deleteHabit('${h.id}')">✕</button>
+      </div>`;
+  }).join('');
+}
+
+function renderWeek() {
+  const tbl     = document.getElementById('week-table');
+  if (!habits.length) { tbl.innerHTML=''; return; }
+  const ws      = weekStart();
+  const todayS  = ds(new Date());
+  const days    = Array.from({length:7}, (_,i) => { const d=new Date(ws); d.setDate(ws.getDate()+i); return d; });
+
+  let html = '<thead><tr><th class="habit-col">Habit</th>';
+  days.forEach(d => {
+    const today = ds(d)===todayS;
+    html += `<th><span class="${today?'today-col-hdr':''}">${DN[d.getDay()]}<br>${d.getDate()}</span></th>`;
+  });
+  html += '</tr></thead><tbody>';
+
+  habits.forEach(h => {
+    html += `<tr><td class="habit-col" title="${esc(h.name)}">${esc(h.name)}</td>`;
+    days.forEach(d => {
+      const date   = ds(d);
+      const today  = date===todayS;
+      const future = d > new Date() && !today;
+      const done   = isDone(h.id, date);
+      const active = isActive(h, d);
+      let cls, txt;
+      if (future || !active)   { cls='future';     txt='·'; }
+      else if (done && today)  { cls='today-done'; txt='✓'; }
+      else if (done)           { cls='done';       txt='✓'; }
+      else if (today)          { cls='today-miss'; txt='·'; }
+      else                     { cls='missed';     txt='·'; }
+      html += `<td><div class="day-dot ${cls}">${txt}</div></td>`;
+    });
+    html += '</tr>';
+  });
+
+  html += '</tbody>';
+  tbl.innerHTML = html;
+}
+
+function shiftDay(dir) {
+  if (viewOffset + dir > 0) return;
+  viewOffset += dir;
+  render();
+}
+
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+document.getElementById('habit-input').addEventListener('keydown', e => { if (e.key==='Enter') addHabit(); });
+
+// ════════════════════════════════════════════════════════════════════
+//  PENGUIN WALKER
+// ════════════════════════════════════════════════════════════════════
+const pgWrap   = document.getElementById('pg-wrap');
+const pgBubble = document.getElementById('pg-bubble');
+let pgX = -90, pgVX = 1.6, pgRight = true;
+let pgStop = 0, pgFrame = 0, pgBubbleTimer = null;
+let pgNextBubble = 360 + Math.floor(Math.random()*300);
+
+const QUIPS = [
+  '🎉 You got this!',    '⭐ Stay consistent!',  '💪 One day at a time!',
+  '🌟 You\'re amazing!', '🔥 Keep the streak!',  '✨ Small steps win!',
+  '🎯 Focus up!',        '❤️ I believe in you!', '🌈 Great job today!',
+  '🐧 Waddle on!',       '🍪 Habits = results!', '🥳 You\'re on fire!',
+];
+
+function pgShowBubble(msg) {
+  pgBubble.textContent = msg || QUIPS[Math.floor(Math.random()*QUIPS.length)];
+  // Position above penguin, clamped to viewport
+  const bw = pgBubble.offsetWidth || 140;
+  const left = pgRight ? pgX + 6 : pgX + 76 - bw - 6;
+  pgBubble.style.left = Math.max(6, Math.min(left, window.innerWidth - bw - 6)) + 'px';
+  pgBubble.classList.add('show');
+  clearTimeout(pgBubbleTimer);
+  pgBubbleTimer = setTimeout(() => pgBubble.classList.remove('show'), 2600);
+  pgNextBubble  = 400 + Math.floor(Math.random()*500);
+  pgFrame       = 0;
+}
+
+function pgCelebrate() {
+  pgWrap.classList.remove('celebrate');
+  void pgWrap.offsetWidth;           // force reflow to restart animation
+  pgWrap.classList.add('celebrate');
+  setTimeout(() => pgWrap.classList.remove('celebrate'), 560);
+  setTimeout(() => pgShowBubble(QUIPS[Math.floor(Math.random()*QUIPS.length)]), 220);
+}
+
+function pgTick() {
+  pgFrame++;
+
+  if (pgStop > 0) {
+    // Show a bubble roughly once during each stop
+    if (pgFrame === pgNextBubble) pgShowBubble();
+    pgStop--;
+    if (pgStop === 0) { pgWrap.classList.remove('stopped'); pgFrame = 0; }
+    requestAnimationFrame(pgTick);
+    return;
+  }
+
+  pgX += pgVX;
+  const maxX = window.innerWidth - 82;
+
+  function bounce(faceRight) {
+    pgRight = faceRight;
+    pgVX    = faceRight ? Math.abs(pgVX) : -Math.abs(pgVX);
+    pgWrap.style.transform = faceRight ? '' : 'scaleX(-1)';
+    if (Math.random() < 0.28) {
+      pgStop  = 80 + Math.floor(Math.random()*160);
+      pgFrame = 0;
+      pgNextBubble = 30 + Math.floor(Math.random()*60);
+      pgWrap.classList.add('stopped');
+    }
+  }
+
+  if (pgX >= maxX) { pgX = maxX; bounce(false); }
+  if (pgX <= 0)    { pgX = 0;    bounce(true);  }
+
+  pgWrap.style.left = pgX + 'px';
+  requestAnimationFrame(pgTick);
+}
+
+requestAnimationFrame(pgTick);
+
+// ════════════════════════════════════════════════════════════════════
+//  CONFETTI
+// ════════════════════════════════════════════════════════════════════
+const cnv  = document.getElementById('pg-confetti');
+const cctx = cnv.getContext('2d');
+let parts  = [], cRaf = null;
+
+function resizeCnv() { cnv.width = window.innerWidth; cnv.height = window.innerHeight; }
+window.addEventListener('resize', resizeCnv);
+resizeCnv();
+
+const CONFETTI_COLORS = ['#7c3aed','#f59e0b','#10b981','#ef4444','#3b82f6','#f472b6','#a78bfa','#34d399','#fbbf24'];
+
+function launchConfetti(x, y) {
+  for (let i = 0; i < 52; i++) {
+    const ang   = Math.random() * Math.PI * 2;
+    const speed = 3 + Math.random() * 8;
+    parts.push({
+      x, y,
+      vx:   Math.cos(ang) * speed,
+      vy:   Math.sin(ang) * speed - 5.5,
+      col:  CONFETTI_COLORS[Math.floor(Math.random()*CONFETTI_COLORS.length)],
+      sz:   5 + Math.random() * 7,
+      life: 1,
+      dec:  0.013 + Math.random() * 0.012,
+      rot:  Math.random() * Math.PI * 2,
+      rv:   (Math.random()-.5) * 0.28,
+      sq:   Math.random() < 0.55,
+    });
+  }
+  if (!cRaf) tickConfetti();
+}
+
+function tickConfetti() {
+  cctx.clearRect(0, 0, cnv.width, cnv.height);
+  parts = parts.filter(p => p.life > 0.02);
+  parts.forEach(p => {
+    p.vy  += 0.28;
+    p.vx  *= 0.99;
+    p.x   += p.vx;
+    p.y   += p.vy;
+    p.rot += p.rv;
+    p.life -= p.dec;
+    cctx.save();
+    cctx.globalAlpha = Math.max(0, p.life);
+    cctx.translate(p.x, p.y);
+    cctx.rotate(p.rot);
+    cctx.fillStyle = p.col;
+    if (p.sq) { cctx.fillRect(-p.sz/2, -p.sz/2, p.sz, p.sz); }
+    else       { cctx.beginPath(); cctx.arc(0,0,p.sz/2,0,Math.PI*2); cctx.fill(); }
+    cctx.restore();
+  });
+  if (parts.length) { cRaf = requestAnimationFrame(tickConfetti); }
+  else { cRaf = null; cctx.clearRect(0,0,cnv.width,cnv.height); }
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════════════════════
+render();
+</script>
+</body>
+</html>
